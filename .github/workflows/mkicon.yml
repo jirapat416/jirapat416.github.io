@@ -1,0 +1,32 @@
+name: make-icon
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/mkicon.yml
+permissions:
+  contents: write
+  pages: write
+jobs:
+  icon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draw the COM56 icon (the 56 from the site logo)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin
+          cat > icon.svg <<'EOF'
+          <svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180"><rect width="180" height="180" fill="#0b0b0d"/><g transform="translate(89.1 90) scale(0.7482) translate(-473.4 -83.6)"><path fill="#ffffff" fill-rule="evenodd" d="M483.75 51.25L482.50 50.75L415.12 50.88L413.88 51.50L411.75 56.50L411.38 59.38L404.38 80.50L402.88 87.62L404.88 88.50L411.25 88.62L451.12 88.50L453.38 90.00L454.00 91.50L452.50 98.12L450.12 101.88L447.50 103.00L403.50 103.12L400.62 104.62L389.25 115.00L389.38 116.12L449.00 116.38L455.50 114.88L459.88 112.38L463.62 109.25L467.38 103.00L471.38 88.25L471.12 85.12L469.62 82.00L466.00 78.62L457.62 75.75L424.12 75.62L423.38 74.88L423.25 73.00L425.38 66.00L426.50 65.00L429.00 64.88L468.12 65.00L470.75 63.62L482.50 53.38ZM557.62 51.38L556.50 50.88L504.12 51.00L496.75 53.25L491.75 56.50L485.75 64.38L473.88 101.62L473.62 107.38L475.50 111.25L480.62 115.12L486.25 116.38L529.12 116.12L535.12 114.12L539.50 111.50L544.88 105.12L548.38 95.12L550.25 87.50L550.12 84.38L548.62 80.50L545.50 77.88L538.88 75.62L501.12 75.62L499.62 74.38L500.38 70.50L502.12 67.25L504.62 65.75L543.00 64.50L556.12 53.50ZM491.62 98.88L493.88 91.25L495.00 89.12L496.25 88.38L528.62 88.25L531.25 89.62L532.25 91.12L530.75 98.12L529.50 100.62L526.88 102.62L495.62 103.00L492.12 101.50Z"/></g></svg>
+          EOF
+          rsvg-convert -w 180 -h 180 icon.svg -o apple-touch-icon.png
+          rm icon.svg
+      - name: Commit the icon and rebuild the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add apple-touch-icon.png
+          git diff --cached --quiet || git commit -m "Add apple-touch-icon.png"
+          git push
+          gh api -X POST repos/${{ github.repository }}/pages/builds || true
